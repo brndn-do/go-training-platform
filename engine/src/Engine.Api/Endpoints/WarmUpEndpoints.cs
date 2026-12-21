@@ -23,6 +23,10 @@ public static class WarmUpEndpoints
           await client.WarmUpAsync(cancellationToken);
           return Results.Ok();
         }
+        catch (OperationCanceledException)
+        {
+          return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+        }
         catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
         {
           return Results.Problem(

@@ -17,10 +17,11 @@ POST /warmup           # Force KataGo load (if not loaded) without sending a sug
 | Thrown                                                               | Status |
 | -------------------------------------------------------------------- | ------ |
 | `ArgumentException`/`ArgumentOutOfRangeException`                    | 400    |
-| `InvalidKataGoResponseException`                                     | 500    |
 | `InvalidOperationException`/`ObjectDisposedException` from `/warmup` | 500    |
+| `InvalidKataGoResponseException`                                     | 500    |
+| `OperationCanceledException` (either endpoint)                       | 499    |
 
-`OperationCanceledException`, and any other uncaught exceptions, are **not** handled. Low-priority as Engine is internal, not public-facing.
+A cancelled request (a client that disconnects mid-request) answers a bodiless `499 Client Closed Request` instead of escaping to the framework's unhandled-exception path. Any other uncaught exception is **not** handled. Low-priority as Engine is internal, not public-facing.
 
 ## Health checks (Azure Container Apps, Kubernetes-style)
 

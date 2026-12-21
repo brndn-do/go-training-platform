@@ -7,7 +7,8 @@ public sealed class FakeKataGoClient(
   bool hasLoaded = true,
   TimeSpan timeSpentProcessing = default,
   bool hasExited = false,
-  Exception? warmUpException = null) : IKataGoClient
+  Exception? warmUpException = null,
+  Exception? queryException = null) : IKataGoClient
 {
   public KataGoQuery? QueryReceived { get; private set; }
 
@@ -20,7 +21,9 @@ public sealed class FakeKataGoClient(
   public Task<KataGoResponse> QueryAsync(KataGoQuery query, CancellationToken cancellationToken = default)
   {
     QueryReceived = query;
-    return Task.FromResult(responseToReturn);
+    return queryException is null
+      ? Task.FromResult(responseToReturn)
+      : Task.FromException<KataGoResponse>(queryException);
   }
 
   public Task WarmUpAsync(CancellationToken cancellationToken = default) =>
