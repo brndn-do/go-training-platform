@@ -1,6 +1,7 @@
 using System.Net;
 using Engine.Api.Analysis;
 using Engine.Api.Tests.Fakes;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -42,6 +43,18 @@ public sealed class WarmUpEndpointsTests
     var response = await client.PostAsync("/warmup", null);
 
     Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task WarmUp_Cancelled_ReturnsClientClosedRequestQuietly()
+  {
+    using var factory = Factory(warmUpException: new OperationCanceledException());
+    using var client = factory.CreateClient();
+
+    var response = await client.PostAsync("/warmup", null);
+
+    Assert.Equal((HttpStatusCode)StatusCodes.Status499ClientClosedRequest, response.StatusCode);
+    Assert.Empty(await response.Content.ReadAsStringAsync());
   }
 
   // Creates a new WebApplicationFactory<Program> that overrides DI registrations with a FakeKataGoClient.

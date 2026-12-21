@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Engine.Api.Analysis;
 using Engine.Api.Endpoints;
 using Engine.Api.Tests.Fakes;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -56,6 +57,20 @@ public sealed class SuggestionEndpointsTests
   }
 
   [Fact]
+  public async Task GetSuggestion_RequestCancelled_ReturnsClientClosedRequestQuietly()
+  {
+    using var factory = Factory(new KataGoResponse("test", null, null, null, null), queryException: new OperationCanceledException());
+    using var client = factory.CreateClient();
+
+    SuggestionRequest request = new([], BoardSize, 7.5, "Superhuman");
+
+    var httpResponse = await client.PostAsJsonAsync("/suggestion", request);
+
+    Assert.Equal((HttpStatusCode)StatusCodes.Status499ClientClosedRequest, httpResponse.StatusCode);
+    Assert.Empty(await httpResponse.Content.ReadAsStringAsync());
+  }
+
+  [Fact]
   public async Task GetSuggestion_InvalidBotStrength_ReturnsBadRequestWithDetail()
   {
     KataGoResponse fakeResponse = new("test", null, null, null, null);
@@ -73,12 +88,12 @@ public sealed class SuggestionEndpointsTests
     Assert.Contains("Invalid bot strength", body);
   }
 
-  private static WebApplicationFactory<Program> Factory(KataGoResponse response) =>
+  private static WebApplicationFactory<Program> Factory(KataGoResponse response, Exception? queryException = null) =>
     new WebApplicationFactory<Program>()
     .WithWebHostBuilder(builder =>
       builder.ConfigureServices(services =>
       {
         services.RemoveAll<IKataGoClient>();
-        services.AddSingleton<IKataGoClient>(new FakeKataGoClient(response));
+        services.AddSingleton<IKataGoClient>(new FakeKataGoClient(response, queryException: queryException));
       }));
 }
